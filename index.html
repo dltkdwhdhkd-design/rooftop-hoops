@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>옥상 농구부</title>
+<meta name="claude:search" content="브라우저에서 하는 미소녀 농구부 육성 게임. 감독이 되어 부원을 모집하고, 달력을 따라 훈련·상점·캡슐·오락실·합숙으로 선수를 키워 등록한 뒤, 5대5 카드 상성 경기로 전국대회와 랭킹전에 도전한다. 우마무스메류 스포츠 육성 시뮬레이션.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=Gothic+A1:wght@500;700;800;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv" aria-label="게임 화면"></canvas>
+<section id="home" class="layer on"><div id="htop"></div><div id="hdock"></div></section>
+<section id="page" class="layer"></section>
+<section id="train" class="layer"><div id="bar"></div><div id="dock"><div id="stats"></div><div id="cmds"></div><div id="hint"></div></div></section>
+<section id="match" class="layer">
+  <div id="sc"></div>
+  <div id="mb"><button id="mAuto">자동</button><button id="mSpd">1배속</button><button id="mSkip">결과 보기</button></div>
+  <div id="clash"></div>
+  <div id="low"><div id="cm" aria-live="polite"></div><div id="five"></div></div>
+  <div id="ask"></div>
+</section>
+<div id="faces"></div>
+<section id="talk" class="layer"></section>
+<section id="modal" class="layer"></section>
+<button id="tap" aria-label="타이밍 맞춰 누르기"></button>
+<div id="toast" role="status"></div>
+<script src="data.js"></script>
+<script src="art.js"></script>
+<script src="match.js"></script>
+<script src="run.js"></script>
+<script src="meta.js"></script>
+<script src="scene.js"></script>
+<script src="ui.js"></script>
+<script src="season.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

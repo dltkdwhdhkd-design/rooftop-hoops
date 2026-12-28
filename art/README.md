@@ -1,0 +1,5 @@
+# 그림 넣는 곳
+
+`아이디_bust.png` 이름으로 올리면 게임에 바로 나옵니다. 이름과 규격은 [외형 기획서](../외형_기획서.md)에 있습니다.
+
+아이디: ian 서이안, yeoreum 한여름, haram 도하람, naru 강나루, seoa 백서아, byeol 윤별, dahye 남다혜, jiu 홍지우, mirae 천미래, eunchae 문은채, noa 고노아, yuri 마유리, garam 서가람, sol 차솔, dodam 민도담, chaea 류채아, haesol 신해솔
