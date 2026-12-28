@@ -6,7 +6,7 @@ const traitV = (id, c) => { const t = CAST[id].trait, v = t[1] * (1 + (c.star ||
 const traitText = (id, c = {}) => { const t = CAST[id].trait, v = traitV(id, c); return t[2].replace('{}', t[3] == '%' ? Math.round(v * 100) + '%' : v); };
 const eqV = (id, star = 0) => { const v = Object.values(EQUIP[id].fx)[0] * (1 + star * .35); return v >= 1 ? Math.round(v) : v; };
 const eqText = (id, star) => EQUIP[id].d.replace('{}', EQUIP[id].pct ? Math.round(eqV(id, star) * 100) + '%' : eqV(id, star));
-function startStat(G, id) { const h = CAST[id], c = G.chars[id] || { lv: 1 }, b = { SR: 84, SSR: 100, LR: 116 }[h.rar]; return [0, 1, 2, 3, 4, 5].map(i => Math.round(b * (h.rec.includes(i) ? 1.3 : 1) * (.7 + POSW[h.pos][i] * .3) + c.lv * 1.5 + (c.star || 0) * 12 + treeSum(c, 'base'))); }
+function startStat(G, id) { const h = CAST[id], c = G.chars[id] || { lv: 1 }, b = { R: 70, SR: 84, SSR: 100, LR: 116 }[h.rar]; return [0, 1, 2, 3, 4, 5].map(i => Math.round(b * (h.rec.includes(i) ? 1.3 : 1) * (.7 + POSW[h.pos][i] * .3) + c.lv * 1.5 + (c.star || 0) * 12 + treeSum(c, 'base'))); }
 const ratingOf = (st, nSk = 0) => Math.round(st.reduce((a, b) => a + b, 0) * 1.3 + Math.max(...st) * .6 + nSk * 170);
 const DUR = { t: '훈련', w: '주말', m: '시합', c: '합숙', e: '특별한 날', f: '결승' };
 
