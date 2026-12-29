@@ -1,7 +1,7 @@
 // 시작
-load();
+load(); SD.flat(!!G.set.flat);
 addEventListener('keydown', e => { if (e.repeat || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (ring?.go && (e.code == 'Space' || e.code == 'Enter')) { e.preventDefault(); return hitRing(); } const n = +e.key, L = $('ask').classList.contains('on') ? qa('.kcs button') : $('modal').classList.contains('on') ? qa('#modal .card') : $('talk').classList.contains('on') ? qa('#talk .opt button') : screenId == 'train' ? qa('#cmds button') : []; if (n >= 1 && L[n - 1] && !L[n - 1].disabled) L[n - 1].click(); else if (e.code == 'Space' && $('talk').classList.contains('on')) { e.preventDefault(); $('talk').onclick?.(); } });
 async function boot() { home(); if (!G.seen.includes(0) && on('story')) { G.seen.push(0); await talk(STORY[0][2]); give({ gem: 150 }); home(); toast('첫 선물로 모집권을 드렸습니다. 모집에서 부원을 만나 보세요'); } }
-let lastT = 0; const T = window.__t = { stop: false, step: update, draw }; const loop = t => { if (!T.stop) { const dt = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t; update(dt); draw(); } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+let lastT = 0; const T = window.__t = { stop: false, step: update, draw }; const loop = t => { if (!T.stop) { const dt = Math.min(.05, (t - lastT) / 1000 || 0); lastT = t; SD.tick(dt); update(dt); draw(); } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 Promise.all(['400 40px "Gasoek One"', '900 40px "Gothic A1"'].map(f => document.fonts?.load(f, '옥상 농구부 달마루고 0123456789+슈팅점프핸들링체력수비판단정력용돈실패필살덩크블록가로챘다빗나감골인깔끔'))).catch(() => { }).then(() => { const m = screenId == 'home'; if (m) { bgCache = {}; bg('roof', 'sunset'); } }); boot();
 (async () => { for (const k in CAST) if (!CAST[k].sc) await artLoad(k + '_bust').then(async yes => { if (yes) { await artLoad(k + '_face'); artLoad(k + '_cut'); } }); })(); // 넣어 둔 일러스트를 차례로 찾는다

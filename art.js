@@ -197,7 +197,8 @@ function pose(a, t, o = {}) {
   return P;
 }
 const bar = (c, pts, w, col) => { c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.stroke(); };
-function chibi(c, ch, anim, t, { ex = 'smile', turn = .6, clock = t, line = OUT, ball = false, spin = 0, flip = 1 } = {}) {
+function chibi(c, ch, anim, t, { ex = 'smile', turn = .6, clock = t, line = OUT, ball = false, spin = 0, flip = 1, who = null } = {}) {
+  if (typeof SD == 'object' && SD.draw(c, ch, anim, t, { ex, turn, clock, ball, spin, flip, who })) return; // 입체 캐릭터(sd.js)가 되면 여기서 끝난다
   const P = pose(anim, t), kit = ch.kit || HOME, S = ch.size;
   c.save(); c.scale(S, S); c.translate(0, -P.y);
   const [hx, hy] = P.hip, [cx, cy] = P.chest, H = [cx + 3, cy - 62], LE = 36, AR = P.hand[1][1] < cy - 20 || P.hand[0][1] < cy - 20 ? 33 : 27;
@@ -223,6 +224,7 @@ function chibi(c, ch, anim, t, { ex = 'smile', turn = .6, clock = t, line = OUT,
 }
 function bust(c, ch, ex, t) { // 가슴 위 초상: 머리 중심이 원점
   const A = artOf(ch, 'bust', ex); if (A) { const k = Math.min(284 / A.h, 284 / A.w), w = A.w * k, h = A.h * k, y = Math.sin(t * 1.8) * 1.2; return c.drawImage(A.im, -w / 2, 176 - h + y, w, h); }
+  if (typeof SD == 'object') { c.save(); c.beginPath(); c.rect(-300, -300, 600, 476); c.clip(); const ok = SD.head(c, ch, { ex, turn: .35, t, px: 88, dy: -2 }); c.restore(); if (ok) return; }
   const kit = ch.kit || HOME, b = Math.sin(t * 1.8) * 1.6; c.save(); c.translate(0, b); headBack(c, ch, t, 0); c.restore();
   c.save(); c.translate(1, 0); c.scale(.86, 1); c.translate(-1, 0);
   c.beginPath(); c.moveTo(-13, 40); c.lineTo(-13, 70); c.lineTo(15, 70); c.lineTo(15, 40); c.closePath(); inkFill(c, ch.skin[1]);
