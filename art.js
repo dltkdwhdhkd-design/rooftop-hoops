@@ -6,7 +6,7 @@ const ease = t => t * t * (3 - 2 * t);
 // ── 일러스트: art 폴더에 '{아이디}_bust.png'를 넣으면 코드 그림 대신 그 그림이 나온다. 코드는 고칠 필요가 없다.
 // 더 넣을 수 있는 것: {아이디}_bust_{표정}.png(표정별), {아이디}_face.png(얼굴 아이콘), {아이디}_cut.png(필살기 컷인). 없으면 상반신 그림에서 잘라 쓴다.
 const ART_IMG = {}, ART_ASK = {};
-function artLoad(k) { if (ART_ASK[k]) return ART_ASK[k]; return ART_ASK[k] = new Promise(r => { const im = new Image(); im.onload = () => { ART_IMG[k] = im; if (typeof artReady == 'function') artReady(k); r(true); }; im.onerror = () => r(false); im.src = `art/${k}.png`; }); }
+function artLoad(k) { if (ART_ASK[k]) return ART_ASK[k]; return ART_ASK[k] = new Promise(r => { const im = new Image(); im.onload = () => { ART_IMG[k] = im; if (typeof artReady == 'function') artReady(k); r(true); }; im.onerror = () => { if (im.src.endsWith('.png')) return r(false); im.src = `art/${k}.png`; }; im.src = `art/${k}.webp`; }); } // 용량을 줄인 webp를 먼저 찾고 없으면 png
 const FACE_BOX = [.2, .01, .6, .6]; // 정사각 상반신 그림에서 얼굴이 있는 자리 [왼쪽, 위, 너비, 높이] 비율
 function artOf(ch, kind, ex) { // {im, 자를 자리} 또는 없음
   if (!ch.id || (ch.rival && !ch.sc)) return null; if (ch.sc && ch.hand) artLoad(ch.id + '_bust'); const base = ART_IMG[ch.id + '_bust']; if (base && kind == 'bust' && ex && ex != 'smile') artLoad(`${ch.id}_bust_${ex}`);
@@ -198,6 +198,7 @@ function pose(a, t, o = {}) {
 }
 const bar = (c, pts, w, col) => { c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.stroke(); };
 function chibi(c, ch, anim, t, { ex = 'smile', turn = .6, clock = t, line = OUT, ball = false, spin = 0, flip = 1, who = null } = {}) {
+  if (typeof PT == 'object' && PT.draw(c, ch, anim, t, { ex, turn, clock, ball, spin, flip, who })) return; // 그림 부품이 있으면 그것으로(parts.js)
   if (typeof SD == 'object' && SD.draw(c, ch, anim, t, { ex, turn, clock, ball, spin, flip, who })) return; // 입체 캐릭터(sd.js)가 되면 여기서 끝난다
   const P = pose(anim, t), kit = ch.kit || HOME, S = ch.size;
   c.save(); c.scale(S, S); c.translate(0, -P.y);

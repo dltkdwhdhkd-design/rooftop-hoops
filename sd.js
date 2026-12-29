@@ -199,10 +199,13 @@ float rim=pow(1.-max(dot(N,E),0.),3.)*smoothstep(0.,.5,dot(N,normalize(vec3(-.7,
   const cols = q => { gl.uniform3fv(U.cb, q.b); gl.uniform3fv(U.cs, q.s); gl.uniform3fv(U.cl, q.l); gl.uniform3fv(U.hi, q.hi); };
 
   // c: 2D 화면, who: 같은 사람임을 알려 주는 열쇠(있으면 동작 사이가 부드럽게 이어진다)
+  function flow(anim, t, turn, who) { const A = aim(anim, t, turn); let v = A.v; if (who) { const now = performance.now(), s = ST.get(who); if (s && now - s.at < 260) { const k = 1 - Math.exp(-(now - s.at) * (window.__sdk || .02)); v = s.v.map((q, i) => q + (v[i] - q) * k); } ST.set(who, { v, at: now }); } return { A, v, y: A.y }; }
+  // 그림 부품용: 관절의 화면 위치와 각도만 계산한다 (WebGL이 없어도 된다)
+  function joints(ch, anim, t, { turn, clock = t, who } = {}) { const { A, v, y } = flow(anim, t, turn, who), R = rig(v, {}, btOf(ch), clock, A.P.sway), cp = Math.cos(.09), sp = Math.sin(.09), pj = p => [p[0], p[1] * cp - p[2] * sp, p[1] * sp + p[2] * cp], at = i => pj([R[i][12], R[i][13], R[i][14]]), dir = (i, d) => { const q = pj(dirm(R[i], d)); return [q[0], q[1]]; };
+    return { arm: [[at(3), at(4), pj(pt(R[5], [0, 0, 0]))], [at(6), at(7), pj(pt(R[8], [0, 0, 0]))]], leg: [[at(9), at(10), at(11)], [at(12), at(13), at(14)]], toe: [dir(11, [0, 0, 1]), dir(14, [0, 0, 1])], heel: [v[15], v[19]], hip: at(0), chest: pj(pt(R[1], [0, .8, 0])), waist: pj(pt(R[1], [0, -.18, 0])), neck: pj(pt(R[2], [0, -.86, 0])), head: at(2), yaw: v[2], lean: v[3] * Math.sin(v[2]), nod: v[5] * Math.sin(Math.max(.5, v[2])), y, P: A.P, bt: btOf(ch) }; }
   function draw(c, ch, anim, t, { ex = 'smile', turn, clock = t, ball = false, spin = 0, flip = 1, who = null } = {}) {
     if (!gl && !bad) init(); if (bad) return false;
-    const A = aim(anim, t, turn);
-    let v = A.v, y = A.y; if (who) { const now = performance.now(), s = ST.get(who); if (s && now - s.at < 260) { const k = 1 - Math.exp(-(now - s.at) * (window.__sdk || .02)); v = s.v.map((q, i) => q + (v[i] - q) * k); } ST.set(who, { v, at: now }); }
+    const { A, v, y } = flow(anim, t, turn, who);
     const sc = ch.size * K; c.save(); c.scale(sc, sc); c.translate(0, -y / K); shot(c, ch, v, { ex, clock, flip, sway: A.P.sway, box: [BW, BH, BH / 2 - Y0], px: PX, ball: ball && A.P.ball, spin, anim }); c.restore(); return true;
   }
   // 상반신·얼굴: 머리 가운데가 원점. 일러스트가 없을 때 대신 쓴다
@@ -217,5 +220,5 @@ float rim=pow(1.-max(dot(N,E),0.),3.)*smoothstep(0.,.5,dot(N,normalize(vec3(-.7,
     if (ball) { const hands = [R[5], R[8]].map(r => pt(r, [0, -.12, 0])); let p; if (ball[1] < -100) { const two = anim == 'shoot' ? hands[0].map((q, i) => (q + hands[1][i]) / 2) : hands[1], d = dirm(R[8], [0, -1, 0]); p = add(two, nrm(anim == 'spin' ? [0, 1, 0] : add(d, [0, .5, 0])), .3); } else { const hd = pt(R[8], [0, -.1, .02]); p = [hd[0], Math.min(hd[1] - .3, Math.max(.29, -ball[1] / PX)), hd[2]]; } const X = chain(T(...p), RY(.5), RZ(-spin), RX(.4)); ballG ||= upload(ballM()); cols(BC); gl.uniformMatrix4fv(U.jm, false, new Float32Array(new Array(18).fill(X).flat())); paint(ballG, ow); }
     const sm = c.imageSmoothingQuality; c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, w, h, -W / 2 * px, (off - yc - H / 2) * px, W * px, H * px); c.imageSmoothingQuality = sm;
   }
-  let flatOn = false; return { draw: (...a) => !flatOn && draw(...a), head: (...a) => !flatOn && head(...a), tick, K, flat(b) { flatOn = b; }, get on() { return !bad && !flatOn; }, test: ch => { const t = performance.now(); hairGeo(ch); return performance.now() - t; }, get stat() { return { qual, geo: Object.fromEntries(Object.entries(GEO).map(([k, g]) => [k, g.n / 3])) }; } };
+  let flatOn = false; return { joints, draw: (...a) => !flatOn && draw(...a), head: (...a) => !flatOn && head(...a), tick, K, flat(b) { flatOn = b; }, get on() { return !bad && !flatOn; }, test: ch => { const t = performance.now(); hairGeo(ch); return performance.now() - t; }, get stat() { return { qual, geo: Object.fromEntries(Object.entries(GEO).map(([k, g]) => [k, g.n / 3])) }; } };
 })();
