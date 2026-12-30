@@ -77,3 +77,15 @@ textarea{width:100%;font:500 16px/1.4 monospace;border:3px solid #cdd7f5;border-
  #sc{font-size:15px}#sc span{padding:7px 9px}#sc .n{font-size:24px;padding:3px 11px}.fv{grid-template-columns:1fr;justify-items:center;padding:2px 4px 5px}.fv i{width:100%}.fv img{width:38px;height:38px}.ps button{padding:2px 7px 2px 2px;font-size:13px}.ps img{width:28px;height:28px}.kc{min-height:88px;font-size:14px}.kc span{text-align:center}.kcs{gap:6px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:12px 8px}.card h3{font-size:18px}.ware{padding-top:26px}.paper{padding:16px 12px}.paper .two canvas{max-height:200px;object-fit:contain}}
 @media(max-height:560px){.cmd{min-height:84px}#cmds{min-height:84px}#dock{gap:5px;padding-top:12px}.kc{min-height:70px}.hb button{min-height:56px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}#clash.on{animation-duration:1.3s}}
+
+/* art/x 그림이 들어왔을 때 */
+#pic{z-index:4;background:#1c2560 center/cover;align-items:flex-end;justify-content:center;padding:0 0 12vh}#pic b{font:400 clamp(30px,6vw,60px)/1.2 "Gasoek One",sans-serif;color:#fff;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill}
+#title{z-index:9;background:#1c2560 center/cover;flex-direction:column;align-items:center;justify-content:space-between;padding:6vh 16px 8vh;cursor:pointer}#title img{width:min(560px,78vw)}#title b{color:#fff;font-size:22px;font-weight:900;background:#1c2560b8;border-radius:99px;padding:8px 26px}
+.logoi{height:clamp(56px,11vw,104px);display:block}
+img.ei{object-fit:contain}.eqb img.ei{width:150px;height:150px;padding:14px;border-radius:30px}
+.si{width:1.35em;height:1.35em;vertical-align:-.32em;margin-right:3px;object-fit:contain}.ci{width:24px;height:24px;vertical-align:-6px;margin-right:5px;object-fit:contain}
+.mi{width:40px;height:40px;object-fit:contain;display:block;margin:0 auto -2px}.hb .big .mi,.hb .mid .mi{width:52px;height:52px}.hs .mi{width:26px;height:26px;display:inline-block;vertical-align:-8px;margin:0 4px 0 -4px}
+.ware .xi{width:84px;height:84px;object-fit:contain;display:block;margin:0 auto 4px}.cb{width:100%;height:150px;object-fit:contain}.fi{width:64px;height:64px;object-fit:contain}
+.em{width:30px;height:30px;object-fit:contain;vertical-align:-9px;margin:0 6px 0 0}#sc span .em{width:26px;height:26px;margin:0 5px;vertical-align:-8px}.eb{position:absolute;left:12px;top:12px;width:84px;height:84px;object-fit:contain}.schb{position:relative}
+.schc .em{width:30px;height:30px;background:none}.stl .em{justify-self:start}
+#htop{align-items:flex-start}

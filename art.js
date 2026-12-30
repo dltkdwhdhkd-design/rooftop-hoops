@@ -197,8 +197,8 @@ function pose(a, t, o = {}) {
   return P;
 }
 const bar = (c, pts, w, col) => { c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.stroke(); };
-function chibi(c, ch, anim, t, { ex = 'smile', turn = .6, clock = t, line = OUT, ball = false, spin = 0, flip = 1, who = null } = {}) {
-  if (typeof PT == 'object' && (PT.late(c, ch, () => chibi(c, ch, anim, t, { ex, turn, clock, ball, spin, flip })) || PT.draw(c, ch, anim, t, { ex, turn, clock, ball, spin, flip, who }))) return; // 그림 부품이 있으면 그것으로(parts.js)
+function chibi(c, ch, anim, t, { ex = 'smile', turn = .6, clock = t, line = OUT, ball = false, spin = 0, flip = 1, who = null, yaw = null } = {}) {
+  if (typeof PT == 'object' && (PT.late(c, ch, () => chibi(c, ch, anim, t, { ex, turn, clock, ball, spin, flip, yaw })) || PT.draw(c, ch, anim, t, { ex, turn, clock, ball, spin, flip, who, yaw }))) return; // 그림 부품이 있으면 그것으로(parts.js)
   if (typeof SD == 'object' && SD.draw(c, ch, anim, t, { ex, turn, clock, ball, spin, flip, who })) return; // 입체 캐릭터(sd.js)가 되면 여기서 끝난다
   const P = pose(anim, t), kit = ch.kit || HOME, S = ch.size;
   c.save(); c.scale(S, S); c.translate(0, -P.y);
@@ -246,6 +246,7 @@ function drawBall(c, x, y, r, a = 0) {
 }
 const RIM = { x: 318, h: 262, z: .42 };
 function hoopBack(c, gy, col = '#ff5a4f') {
+  if (typeof XA == 'object' && XA.hoop(c, gy, 0)) return;
   const y = gy - RIM.h; c.save(); c.lineJoin = 'round';
   bar(c, [452, gy + 8, 452, y - 20, 392, y - 46], 20, OUT); bar(c, [452, gy + 8, 452, y - 20, 392, y - 46], 14, '#5667c4');
   c.beginPath(); c.moveTo(352, y - 118); c.lineTo(394, y - 104); c.lineTo(394, y + 16); c.lineTo(352, y + 26); c.closePath(); inkFill(c, '#f7fbff', 4); c.strokeStyle = col; c.lineWidth = 4; c.beginPath(); c.moveTo(360, y - 48); c.lineTo(384, y - 44); c.lineTo(384, y - 2); c.lineTo(360, y + 3); c.closePath(); c.stroke();
@@ -253,6 +254,7 @@ function hoopBack(c, gy, col = '#ff5a4f') {
   c.strokeStyle = OUT; c.lineWidth = 8; c.beginPath(); c.ellipse(RIM.x, y, 30, 8, 0, Math.PI, TAU); c.stroke(); c.strokeStyle = col; c.lineWidth = 4.5; c.beginPath(); c.ellipse(RIM.x, y, 30, 8, 0, Math.PI, TAU); c.stroke(); c.restore();
 }
 function hoopFront(c, gy, shake = 0, col = '#ff5a4f') {
+  if (typeof XA == 'object' && XA.hoop(c, gy, 1, shake)) return;
   const y = gy - RIM.h, X = RIM.x, w = Math.sin(shake * 18) * shake * 9; c.save(); c.strokeStyle = '#ffffffee'; c.lineWidth = 2.6;
   for (let i = 0; i <= 5; i++) { const a = X - 29 + i * 11.6, b = X - 17 + i * 6.8 + w; c.beginPath(); c.moveTo(a, y + 5); c.quadraticCurveTo(lerp(a, b, .4), y + 24, b, y + 48 + shake * 10); c.stroke(); }
   for (const k of [.35, .68, 1]) { c.beginPath(); c.ellipse(X + w * k, y + 5 + 42 * k, 29 - 12 * k, 5, 0, 0, Math.PI); c.stroke(); }
@@ -266,7 +268,7 @@ function cloud(c, x, y, s, col, sh) { for (const [q, d] of [[sh, 7], [col, 0]]) 
 function skyline(c, base, seed, col, win, hMin, hMax, wMin = 60) { const r = rng(seed); let x = BGX; while (x < 1200) { const w = wMin + r() * 90, h = hMin + r() * (hMax - hMin); c.fillStyle = col; c.fillRect(x, base - h, w + 1, h); if (r() < .3) c.fillRect(x + w * .4, base - h - 26, 5, 26); if (r() < .25) c.fillRect(x + w * .2, base - h - 14, w * .5, 14); c.fillStyle = win; for (let yy = base - h + 12; yy < base - 10; yy += 20) for (let xx = x + 9; xx < x + w - 12; xx += 17) if (r() < .5) c.fillRect(xx, yy, 8, 10); x += w + (r() < .25 ? 14 : 0); } }
 const SKY = { sunny: ['#37a7e8', '#8fd9f2', '#e9f8f2'], windy: ['#4bb6d8', '#a5e2e2', '#f3f6dc'], rainy: ['#66779f', '#93a4c0', '#c5ccd8'], sunset: ['#5a62c9', '#ff8f7a', '#ffd98a'] };
 function court(c, y0, y1, col, line, key) { // 옆에서 본 반코트
-  c.fillStyle = col; c.fillRect(BGX, y0, BGW, y1 - y0);
+  if (col) { c.fillStyle = col; c.fillRect(BGX, y0, BGW, y1 - y0); }
   c.save(); c.beginPath(); c.rect(BGX, y0, BGW, y1 - y0); c.clip(); const Y = z => -34 + z * 116; c.lineWidth = 6; c.strokeStyle = line;
   c.fillStyle = key; c.beginPath(); c.moveTo(150, Y(.16)); c.lineTo(400, Y(.16)); c.lineTo(430, Y(.78)); c.lineTo(140, Y(.78)); c.closePath(); c.fill(); c.stroke();
   c.beginPath(); c.ellipse(146, Y(.47), 62, 37, 0, 0, TAU); c.stroke();

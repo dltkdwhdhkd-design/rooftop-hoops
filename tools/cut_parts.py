@@ -7,9 +7,11 @@ import sys, json, os, re
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); OUT = os.path.join(ROOT, 'art/parts'); MF = os.path.join(OUT, 'meta.js')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); ROOT = os.environ.get('HOOPS_ROOT', ROOT); OUT = os.path.join(ROOT, 'art/parts'); MF = os.path.join(OUT, 'meta.js')
 BODY = [['torso', 'pelvis', 'shoe'], ['arm', 'leg', 'short'], ['hand_relax', 'hand_open', 'hand_grip']]
 HEAD = [['base', 'happy', 'effort'], ['sad', 'closed', 'back']]
+TURN = [['q', 'side', 'bq'], ['q_effort', 'side_effort', 'up']]
+HANDS = [['ball_under', 'ball_top', 'vee'], ['point', 'thumb', 'push'], ['fist', 'flick', 'rim']]
 def meta(): return json.loads(re.search(r'window\.PARTS = (\{.*\});', open(MF, encoding='utf8').read(), re.S)[1])
 def write(m): open(MF, 'w', encoding='utf8').write('// tools/cut_parts.py가 쓰는 파일. 부품 그림의 자리표\nwindow.PARTS = ' + json.dumps(m, ensure_ascii=False, separators=(',', ':')) + ';\n')
 def hsv(a): return np.asarray(Image.fromarray(a[..., :3]).convert('HSV')).astype(float) * [360 / 255, 1 / 255, 1]
@@ -39,9 +41,31 @@ def pack(parts, name, limit):
     S = np.zeros((y + rowh + 4, W, 4), np.uint8)
     for k, (bx, by, w, h) in pos.items(): S[by:by + h, bx:bx + w] = parts[k][0]
     Image.fromarray(S).save(os.path.join(OUT, name + '.webp'), quality=90, alpha_quality=92, method=6, exact=True); return pos
-def body(src):
-    P = split(clean(Image.open(src)), BODY); pos = pack(P, 'body', 1024); al = np.concatenate([q[q[..., 3] > 200] for q, _ in P.values()])[None]; H = hsv(al)[0]; h, s, v = H.T; ref = lambda m: int(np.percentile(v[m], 70)) if m.sum() > 20 else 230
-    m = meta(); m['body'] = {'parts': {k: {'box': b} for k, b in pos.items()}, 'ref': {'main': ref((s > .3) & (h > 185) & (h < 268)), 'trim': ref((s > .3) & (h > 78) & (h <= 185)), 'tee': ref((s > .2) & (h >= 268) & (h < 346)), 'skin': ref((s > .06) & (s < .5) & (h < 48) & (v > 150))}}; write(m); print(m['body'])
+def body(src, name='body', grid=BODY):
+    P = split(clean(Image.open(src)), grid); P = {k: (cv(q, 1024 / Image.open(src).size[0]), b) for k, (q, b) in P.items()}; pos = pack(P, name, 1024); al = np.concatenate([q[q[..., 3] > 200] for q, _ in P.values()])[None]; H = hsv(al)[0]; h, s, v = H.T; ref = lambda m: int(np.percentile(v[m], 70)) if m.sum() > 20 else 230
+    m = meta(); m[name] = {'parts': {k: {'box': b} for k, b in pos.items()}, 'ref': {'main': ref((s > .3) & (h > 185) & (h < 268)), 'trim': ref((s > .3) & (h > 78) & (h <= 185)), 'tee': ref((s > .2) & (h >= 268) & (h < 346)), 'skin': ref((s > .06) & (s < .5) & (h < 48) & (v > 150))}}; write(m); print(name, list(m[name]['parts']))
+def cv(q, s):
+    import cv2
+    return q if s > .98 else cv2.resize(q, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+def turn(key, src):
+    """도는 머리 여섯 조각. 정수리에서 턱까지의 높이를 기본 머리와 맞추고, 목이 붙을 자리는 머리통 가운데로 잡는다"""
+    m = meta(); h = m['heads'][key]; bb, bc = h['parts']['base']['box'], h['parts']['base']['chin']; H0 = bc[1] - bb[1]; off = (bc[0] - bb[0] - bb[2] / 2) / H0; P = split(clean(Image.open(src)), TURN); sk = np.array([int(h['skin'][i:i + 2], 16) for i in (1, 3, 5)]) if not h.get('gray') else np.array([255, 227, 210])
+    def chin(q):  # 가장 큰 살빛 덩어리의 맨 아래
+        d = (np.abs(q[..., :3].astype(int) - sk).max(-1) < 34) & (q[..., 3] > 200); d[:int(q.shape[0] * .35)] = 0; lab, n = nd.label(nd.binary_opening(d, iterations=2)); 
+        if not n: return None
+        i = 1 + int(np.argmax(nd.sum(d, lab, range(1, n + 1)))); return int(np.where(lab == i)[0].max()) + 4
+    C = {k: chin(P[k][0]) for k in ('q', 'q_effort', 'side', 'side_effort', 'up') if k in P}; Hs = [C[k] for k in ('q', 'q_effort', 'side', 'side_effort') if C.get(k)]; Hq = float(np.median(Hs)) if Hs else P['q'][0].shape[0]; R, W = Image.open(src).size[1] / 2, Image.open(src).size[0] / 3; out = {}
+    for k, (q, b) in P.items():
+        y = C.get(k); y = Hq if y is None or abs(y / Hq - 1) > .16 else y  # 턱을 못 찾으면 같은 시트의 높이를 쓴다
+        top = q[:int(Hq * .55), :, 3] > 60; xs = np.where(top.sum(0) > Hq * .12)[0]; cx = (xs.min() + xs.max()) / 2; f = {'q': .05, 'up': .02, 'side': -.02, 'bq': -.04}[k.split('_')[0]]; out[k] = [q, cx + (off * .5 + f) * Hq, y]
+    s = H0 / Hq; P2 = {k: (cv(q, s), 0) for k, (q, _, _) in out.items()}; s = {k: P2[k][0].shape[0] / out[k][0].shape[0] for k in out}; pos = pack(P2, key + '_t', max(1024, max(q.shape[1] for q, _ in P2.values()) + 8)); u = Hq * s['q'] if 'q' in s else H0
+    m.setdefault('turn', {})[key] = {'face': round(h['face'] * u / H0), 'parts': {k: {'box': b, 'chin': [round(b[0] + out[k][1] * s[k]), round(b[1] + out[k][2] * s[k])]} for k, b in pos.items()}}; write(m); print(key, '도는 머리', '배율 %.2f' % (H0 / Hq), {k: v for k, v in C.items()})
+SHEETS = {'body': ('body', BODY), 'body_side': ('body_side', BODY), 'body_back': ('body_back', BODY), 'hands': ('hands', HANDS), 'winter': ('bodyw', BODY), 'winter_side': ('bodyw_side', BODY), 'winter_back': ('bodyw_back', BODY)}
+def sheet(n, src):
+    """sd_ 뒤의 이름을 보고 알맞게 자른다"""
+    if n in SHEETS: body(src, *SHEETS[n])
+    elif n.endswith('_turn'): turn(n[:-5], src)
+    else: head(n, src, n.startswith('g_'))
 def eyes(P, chin):
     """눈 뜬 그림과 감은 그림의 차이로 두 눈의 자리를 찾는다. 살색은 머리색과 헷갈려도 눈은 틀리지 않는다"""
     a, b = P['base'][0].astype(int), P['closed'][0].astype(int); ox, oy = round(chin['base'][0] - chin['closed'][0]), round(chin['base'][1] - chin['closed'][1]); h, w = a.shape[:2]; c = np.zeros_like(a); y0, x0 = max(0, oy), max(0, ox); q = b[max(0, -oy):, max(0, -ox):][:h - y0, :w - x0]; c[y0:y0 + q.shape[0], x0:x0 + q.shape[1]] = q
@@ -68,6 +92,6 @@ if __name__ == '__main__':
     if a[0] == 'all':  # 폴더 안의 sd_body.png, sd_g_*.png(공용), sd_아이디.png를 한꺼번에
         for f in sorted(os.listdir(a[1])):
             r = re.match(r'sd_(.+)\.(png|webp)$', f)
-            if r: print('==', f); body(os.path.join(a[1], f)) if r[1] == 'body' else head(r[1], os.path.join(a[1], f), r[1].startswith('g_'))
+            if r: print('==', f); sheet(r[1], os.path.join(a[1], f))
         sys.exit()
     body(a[1]) if a[0] == 'body' else head(a[1], a[2], '--gray' in a)
