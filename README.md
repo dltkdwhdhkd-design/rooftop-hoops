@@ -3,7 +3,7 @@
 체육관 없는 고등학교 농구부를 키워 전국대회에 나가는 육성 게임입니다. 브라우저에서 바로 됩니다.
 
 - 하기: https://dltkdwhdhkd-design.github.io/rooftop-hoops/
-- 그림 그릴 때: [우리 부원 기획서](외형_기획서.md), [상대 선수 기획서](외형_기획서_상대.md), **[남은 그림 전체 기획서](외형_기획서_나머지.md)**(도는 SD, 배경, 아이콘, 장면, 카드)
+- 그림 그릴 때: [우리 부원 기획서](외형_기획서.md), [상대 선수 기획서](외형_기획서_상대.md), **[남은 그림 전체 기획서](외형_기획서_나머지.md)**(배경, 아이콘, 장면, 카드)
 
 | 파일 | 내용 |
 |---|---|
@@ -13,7 +13,9 @@
 | `run.js` | 시즌 훈련 계산 |
 | `match.js` | 경기 계산 |
 | `meta.js` | 저장, 모집, 보상 |
-| `parts.js` | 그림 부품 SD. `art/parts`의 머리와 몸을 관절에 붙여 움직입니다. 부품이 없으면 `sd.js`가 대신 나옵니다 |
+| `body3d.js` | 3D 몸. `art/body.bin`(블렌더에서 깎은 몸, 유니폼, 신발)을 뼈대로 움직이고 `art/parts`의 머리 그림을 둥근 면에 입혀 같이 돌립니다 |
+| `tools/build_body.py` | 몸을 깎는 도구. `pip install bpy scikit-image scipy` 뒤 `python3 tools/build_body.py art/body.bin` |
+| `parts.js` | 머리 그림을 관리합니다. 3D가 안 되는 기기에서는 그림 부품 SD로 대신 그립니다 |
 | `tools/cut_parts.py` | [SD 부품 기획서](외형_기획서_SD.md)대로 그린 시트를 잘라 넣습니다 |
 | `extra.js` | 배경, 관중, 골대, 소품, 아이콘, 장면, 카드 그림. `art/x`에 그림이 있으면 쓰고 없으면 코드로 그린 그림이 나옵니다 |
 | `tools/add_art.py` | 그림 폴더를 통째로 넣는 도구. `python3 tools/add_art.py 폴더` |
