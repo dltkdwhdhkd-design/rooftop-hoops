@@ -226,7 +226,7 @@ function chibi(c, ch, anim, t, { ex = 'smile', turn = .6, clock = t, line = OUT,
 function bust(c, ch, ex, t) { // 가슴 위 초상: 머리 중심이 원점
   const A = artOf(ch, 'bust', ex); if (A) { const k = Math.min(284 / A.h, 284 / A.w), w = A.w * k, h = A.h * k, y = Math.sin(t * 1.8) * 1.2; return c.drawImage(A.im, -w / 2, 176 - h + y, w, h); }
   if (typeof PT == 'object' && PT.late(c, ch, () => bust(c, ch, ex, t))) return;
-  if (typeof SD == 'object') { c.save(); c.beginPath(); c.rect(-300, -300, 600, 476); c.clip(); const ok = PT.head(c, ch, { ex, t, px: 78, dy: 8 }) || SD.head(c, ch, { ex, turn: .35, t, px: 88, dy: -2 }); c.restore(); if (ok) return; }
+  if (typeof SD == 'object') { c.save(); c.beginPath(); c.rect(-300, -300, 600, 476); c.clip(); const ok = PT.head(c, ch, { ex, t, px: 80, dy: 10, top: 106 }) || SD.head(c, ch, { ex, turn: .35, t, px: 88, dy: -2 }); c.restore(); if (ok) return; }
   const kit = ch.kit || HOME, b = Math.sin(t * 1.8) * 1.6; c.save(); c.translate(0, b); headBack(c, ch, t, 0); c.restore();
   c.save(); c.translate(1, 0); c.scale(.86, 1); c.translate(-1, 0);
   c.beginPath(); c.moveTo(-13, 40); c.lineTo(-13, 70); c.lineTo(15, 70); c.lineTo(15, 40); c.closePath(); inkFill(c, ch.skin[1]);

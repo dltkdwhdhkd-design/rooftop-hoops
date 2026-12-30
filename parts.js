@@ -1,7 +1,8 @@
 // 옥상 농구부 — 그림 부품 SD. art/parts에 있는 머리와 몸 그림을 관절에 붙여 움직인다. 부품은 tools/cut_parts.py가 잘라 meta.js에 자리를 적는다.
 // 머리: base·happy·effort·sad·closed(눈 감음)·back(뒷머리). 몸은 한 벌을 유니폼·피부 색으로 바꿔 모두가 같이 쓴다.
 const PT = (() => {
-  const PX = 50, K = 1.27, M = window.PARTS || {}, IMG = {}, CACHE = new Map();
+  const PX = 50, K = 1.27, M = window.PARTS || {}, trimArm = M.body && (M.body.parts.arm.box[3] -= 7), // 팔 끝의 테두리 선을 잘라 손과 이어 보이게 한다
+    IMG = {}, CACHE = new Map();
   // 부품이 차지할 크기(관절 단위). 길이가 정해진 팔·다리는 관절 거리에 맞춰 늘어난다
   const SIZE = { torso: 1.12, pelvis: .5, arm: .92, hand: .27, leg: 1.2, short: .52, shoe: .36 }, FACE = 1.44; // FACE: 얼굴 살빛 부분의 너비
   const load = k => { if (IMG[k]) return IMG[k].ok ? IMG[k].im : null; const im = new Image(), q = IMG[k] = { im, ok: false }; im.onerror = () => { q.bad = true; run(); }; im.onload = () => { q.ok = true; run(); if (typeof artReady == 'function') artReady('parts/' + k); }; im.src = `art/parts/${k}.webp`; return null; };
@@ -34,7 +35,7 @@ const PT = (() => {
     if (anim == 'layup') RISE(1, mid(-10, 44, t / .4), mid(1.1, 1.82, t / .4)); else if (anim == 'shoot' && t > .3) { const u = (t - .3) / .25; RISE(0, mid(10, t > .62 ? 30 : 44, u), mid(1, 1.6, u)); RISE(1, mid(0, 46, u), mid(1, 1.74, u)); } else if (anim == 'block') { RISE(0, 34, 1.4); RISE(1, 140, 1.5); } else if (anim == 'dunk') { RISE(1, t < .46 ? mid(20, 138, t / .34) : mid(138, 6, (t - .46) / .12), 1.3); RISE(0, mid(30, 22, (t - .46) / .12), 1.2); } // 큰 머리가 팔에 가리지 않게 든 팔은 앞이나 뒤로 뺀다
     c.save(); c.scale(sc, sc); c.translate(0, -J.y / K); c.imageSmoothingQuality = 'high';
     const kinds = [0, 1].map(i => ball && i == 1 && anim != 'hold' && anim != 'dribble' ? 'grip' : ['guard', 'block', 'pass', 'layup', 'dunk', 'slide', 'cheer', 'peace', 'jump'].includes(anim) || (ball && i) ? 'open' : anim == 'run' ? 'grip' : 'relax');
-    const arm = i => { const im = i ? B.near : B.far, J3 = J.arm[i], a = bend(c, im, P.arm, J3, SIZE.arm, wd), h = P['hand_' + kinds[i]] || P.hand_relax, w = S(J3[2]); put(c, im, h, w[0], w[1], a, SIZE.hand * PX * wd, h.a || [.5, .1]); };
+    const arm = i => { const im = i ? B.near : B.far, J3 = J.arm[i], a = bend(c, im, P.arm, J3, SIZE.arm, wd), h = P['hand_' + kinds[i]] || P.hand_relax, w = S(J3[2]); put(c, im, h, w[0], w[1], a, SIZE.hand * PX * wd, h.a || [.5, .13]); };
     const leg = i => { const im = i ? B.near : B.far, L = J.leg[i], an = S(L[2]), d = J.toe[i], a = Math.atan2(-d[1], Math.max(.25, Math.abs(d[0]))) * .9; put(c, im, P.shoe, an[0], an[1] - 1, a, SIZE.shoe * PX, P.shoe.a || [.34, .3]); bend(c, im, P.leg, L, SIZE.leg, wd); const h = S(L[0]), k = S(L[1]); put(c, im, P.short, h[0], h[1], Math.atan2(k[1] - h[1], k[0] - h[0]) - Math.PI / 2, SIZE.short * PX, P.short.a || [.5, .12], wd); };
     const nk = S(J.neck), ang = -(-J.nod - J.lean * .35), hs = 1, sw = Math.sin(clock * 2.1) * .02 + J.P.sway * (.1 + .04 * Math.sin(clock * 11)), bl = (clock % 3.7) < .12;
     headAt(c, ch, R, nk[0], nk[1], ang, hs, ex, bl, sw, 'back'); arm(0); leg(0); leg(1); const w = S(J.waist), ck = S(J.chest), hp = S(J.hip), ta = Math.atan2(ck[1] - w[1], ck[0] - w[0]) + Math.PI / 2;
@@ -48,6 +49,7 @@ const PT = (() => {
   // 공을 놓는 순간의 손 위치(발 기준, 화면 좌표)
   function hand(ch, anim, t) { const J = SD.joints(ch, anim, t), k = K; if (!M.body) return null; const a = J.arm[1][0], g = anim == 'dunk' ? [6, 1.3] : anim == 'layup' ? [44, 1.82] : [44, 1.7], e = g[0] * Math.PI / 180; return [(a[0] + Math.cos(e) * (g[1] + .46)) * PX * k, (a[1] + Math.sin(e) * (g[1] + .46)) * PX * k + J.y]; }
   // 일러스트가 없는 사람의 상반신과 얼굴. 머리 가운데가 원점이다
-  function head(c, ch, { ex = 'smile', px = 71, dy = 0, t = 1, flip = 1 } = {}) { const R = ready(ch); if (!R) return false; const J = SD.joints(ch, 'idle', t), k = px * 1.62 / (FACE * PX * K * ch.size); c.save(); c.translate(0, dy + px * .72); c.scale(k, k); c.translate(-J.neck[0] * PX * K * ch.size, J.neck[1] * PX * K * ch.size); draw(c, ch, 'idle', t, { ex, clock: t, flip }); c.restore(); return true; }
+  function head(c, ch, { ex = 'smile', px = 71, dy = 0, t = 1, flip = 1, top = 0 } = {}) { const R = ready(ch); if (!R) return false; if (top) { const m = M.heads[R.k], b = m.parts.base, H = (b.chin[1] - b.box[1]) / m.face * 1.62 - .72; px = Math.min(px, (top + dy) / H); } // top: 머리 장식까지 들어갈 높이
+    const J = SD.joints(ch, 'idle', t), k = px * 1.62 / (FACE * PX * K * ch.size); c.save(); c.translate(0, dy + px * .72); c.scale(k, k); c.translate(-J.neck[0] * PX * K * ch.size, J.neck[1] * PX * K * ch.size); draw(c, ch, 'idle', t, { ex, clock: t, flip }); c.restore(); return true; }
   return { late, wait, draw, head, hand, ready, M, headKey, get on() { return !!M.body && !G?.set?.flat; } };
 })();
