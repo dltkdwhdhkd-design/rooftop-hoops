@@ -38,25 +38,31 @@ def pack(parts, name, limit):
         pos[k] = [x + 2, y + 2, w, h]; x += w + 4; rowh = max(rowh, h)
     S = np.zeros((y + rowh + 4, W, 4), np.uint8)
     for k, (bx, by, w, h) in pos.items(): S[by:by + h, bx:bx + w] = parts[k][0]
-    Image.fromarray(S).save(os.path.join(OUT, name + '.webp'), quality=92, alpha_quality=95, method=6, exact=True); return pos
+    Image.fromarray(S).save(os.path.join(OUT, name + '.webp'), quality=90, alpha_quality=92, method=6, exact=True); return pos
 def body(src):
     P = split(clean(Image.open(src)), BODY); pos = pack(P, 'body', 1024); al = np.concatenate([q[q[..., 3] > 200] for q, _ in P.values()])[None]; H = hsv(al)[0]; h, s, v = H.T; ref = lambda m: int(np.percentile(v[m], 70)) if m.sum() > 20 else 230
     m = meta(); m['body'] = {'parts': {k: {'box': b} for k, b in pos.items()}, 'ref': {'main': ref((s > .3) & (h > 185) & (h < 268)), 'trim': ref((s > .3) & (h > 78) & (h <= 185)), 'tee': ref((s > .2) & (h >= 268) & (h < 346)), 'skin': ref((s > .06) & (s < .5) & (h < 48) & (v > 150))}}; write(m); print(m['body'])
-def skinface(q):
-    H = hsv(q); h, s, v = np.moveaxis(H, -1, 0); k = (q[..., 3] > 200) & ((h < 45) | (h > 350)) & (s > .05) & (s < .62) & (v > 150); lab, n = nd.label(nd.binary_opening(k, iterations=2)); i = 1 + int(np.argmax(nd.sum(k, lab, range(1, n + 1)))); m = lab == i; ys, xs = np.where(m); w = np.percentile([np.ptp(np.where(r)[0]) for r in m[ys.min():ys.max()] if r.any()], 92); return (float(np.median(xs[ys > ys.max() - 8])), float(ys.max()), float(w))
+def eyes(P, chin):
+    """눈 뜬 그림과 감은 그림의 차이로 두 눈의 자리를 찾는다. 살색은 머리색과 헷갈려도 눈은 틀리지 않는다"""
+    a, b = P['base'][0].astype(int), P['closed'][0].astype(int); ox, oy = round(chin['base'][0] - chin['closed'][0]), round(chin['base'][1] - chin['closed'][1]); h, w = a.shape[:2]; c = np.zeros_like(a); y0, x0 = max(0, oy), max(0, ox); q = b[max(0, -oy):, max(0, -ox):][:h - y0, :w - x0]; c[y0:y0 + q.shape[0], x0:x0 + q.shape[1]] = q
+    d = (np.abs(a[..., :3] - c[..., :3]).max(-1) > 70) & (a[..., 3] > 200) & (c[..., 3] > 200); d[:int(h * .42)] = 0; d = nd.binary_closing(nd.binary_opening(d, iterations=2), iterations=6); lab, n = nd.label(d); s = nd.sum(d, lab, range(1, n + 1)); two = np.argsort(s)[-2:] + 1; m = np.isin(lab, two); ys, xs = np.where(m); L = sorted((np.where(lab == i)[1].mean(), np.where(lab == i)[1].min(), np.where(lab == i)[1].max(), np.where(lab == i)[0].max()) for i in two); return L, xs.min(), xs.max(), ys.max()
 def head(key, src, gray):
     import cv2
-    P = split(clean(Image.open(src)), HEAD); q0 = P['base'][0]; cx, cy, fw = skinface(q0); chin = {'base': (cx, cy)}
+    P = split(clean(Image.open(src)), HEAD); q0 = P['base'][0]; cx, cy, fw = q0.shape[1] / 2, 0., 1.; chin = {'base': (cx, cy)}
     ref = cv2.cvtColor(q0, cv2.COLOR_RGBA2GRAY); H0, W0 = ref.shape; t = ref[:int(H0 * .45), int(W0 * .15):int(W0 * .85)]  # 윗머리 모양으로 표정끼리 자리를 맞춘다
     for k, (q, _) in P.items():
         if k in ('base', 'back'): continue
         pad = 60; g = cv2.copyMakeBorder(cv2.cvtColor(q, cv2.COLOR_RGBA2GRAY), pad, pad, pad, pad, cv2.BORDER_CONSTANT); best = max(((lambda r: (r[1], sc, r[3]))(cv2.minMaxLoc(cv2.matchTemplate(g, cv2.resize(t, None, fx=sc, fy=sc), cv2.TM_CCOEFF_NORMED))) for sc in np.arange(.9, 1.101, .02)), key=lambda r: r[0]); _, sc, (x, y) = best
         if abs(sc - 1) > .01: P[k] = (cv2.resize(q, None, fx=1 / sc, fy=1 / sc, interpolation=cv2.INTER_AREA), P[k][1])
         chin[k] = ((x - pad) / sc - W0 * .15 + cx, (y - pad) / sc + cy); print(k, '맞춤 %.2f 크기 %.2f' % best[:2])
-    if 'back' in P: qb = P['back'][0]; ax = np.where(qb[..., 3] > 60); chin['back'] = (float((ax[1].min() + ax[1].max()) / 2) + (cx - W0 / 2), cy - H0 * .03)
-    sc = min(1, 300 / fw)
+    L, e0, e1, ey = eyes(P, chin); dx = (e0 + e1) / 2 + (e1 - e0) * .05 - cx; col = q0[:, int(cx + dx - 14):int(cx + dx + 14), 3] > 200; dy = float(np.median([np.where(c)[0].max() for c in col.T])); fw = (L[1][0] - L[0][0]) * 2.05  # 두 눈 사이 거리로 얼굴 크기를 잰다
+    cx += dx; cy += dy; chin = {k: (x + dx, y + dy) for k, (x, y) in chin.items()}; print('눈 사이', round(L[1][0] - L[0][0]), '눈-턱', round(cy - ey))
+    if 'back' in P:  # 뒷머리는 안내 그림과 같은 칸 자리에 그렸으므로 칸 안의 턱 자리를 그대로 쓴다
+        W, H = Image.open(src).size; b0, b1 = P['base'][1], P['back'][1]; chin['back'] = (b0[0] + cx + W * 2 / 3 - b1[0], b0[1] + cy + H / 2 - b1[1])
+    x0, y0 = int(cx), int(cy - fw * .13); sq = q0[max(0, y0 - 8):y0 + 8, [*range(int(x0 - fw * .24), int(x0 - fw * .14)), *range(int(x0 + fw * .14), int(x0 + fw * .24))], :3].reshape(-1, 3); skin = '#%02x%02x%02x' % tuple(int(v) for v in np.median(sq, 0)); print('피부', skin)  # 턱 옆의 피부색: 몸을 얼굴과 같은 색으로 칠한다
+    sc = min(1, 210 / fw)
     if sc < 1: P = {k: (cv2.resize(q, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA), b) for k, (q, b) in P.items()}
-    pos = pack(P, key, max(1024, max(q.shape[1] for q, _ in P.values()) + 8)); m = meta(); m.setdefault('heads', {})[key] = {'face': round(fw * sc), 'parts': {k: {'box': b, 'chin': [round(b[0] + chin[k][0] * sc), round(b[1] + chin[k][1] * sc)]} for k, b in pos.items()}, **({'gray': 1} if gray else {})}; write(m); print(m['heads'][key])
+    pos = pack(P, key, max(1024, max(q.shape[1] for q, _ in P.values()) + 8)); m = meta(); m.setdefault('heads', {})[key] = {'face': round(fw * sc), 'skin': skin, 'parts': {k: {'box': b, 'chin': [round(b[0] + chin[k][0] * sc), round(b[1] + chin[k][1] * sc)]} for k, b in pos.items()}, **({'gray': 1} if gray else {})}; write(m); print(m['heads'][key])
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a[0] == 'all':  # 폴더 안의 sd_body.png, sd_g_*.png(공용), sd_아이디.png를 한꺼번에
