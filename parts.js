@@ -8,7 +8,7 @@ const PT = (() => {
   const SIZE = { torso: 1.12, pelvis: .5, arm: .92, hand: .27, leg: 1.2, short: .52, shoe: .36 }, FACE = 1.44; // FACE: 얼굴 살빛 부분의 너비
   const load = k => { if (IMG[k]) return IMG[k].ok ? IMG[k].im : null; const im = new Image(), q = IMG[k] = { im, ok: false }; im.onerror = () => { q.bad = true; run(); }; im.onload = () => { q.ok = true; run(); if (typeof artReady == 'function') artReady('parts/' + k); }; im.src = `art/parts/${k}.webp`; return null; };
   // 부품이 오는 중이면 옛 모습을 보이지 않고 기다린다. 한 번만 그리는 화면(학교 소개, 앨범)은 도착한 뒤 같은 자리에 그려 준다
-  const wait = ch => { if (!M.body || !M.heads || G?.set?.flat || ready(ch) && !BD.wait) return false; if (BD.wait) return !!M.heads[headKey(ch)]; const k = headKey(ch); return !!M.heads[k] && !IMG.body?.bad && !IMG[k]?.bad; };
+  const wait = ch => { if (!M.body || !M.heads || G?.set?.flat) return false; if (BD.pend(ch)) return true; if (BD.usable(ch) || ready(ch)) return false; const k = headKey(ch); return !!M.heads[k] && !IMG.body?.bad && !IMG[k]?.bad; };
   const opt = k => M[k] || M.turn?.[k.slice(0, -2)] ? load(k) : null; // 없어도 되는 그림
   let LATE = []; const run = () => { const L = LATE; LATE = []; for (const l of L) if (l.c.canvas.isConnected) { if (wait(l.ch)) { LATE.push(l); continue; } l.c.save(); l.c.setTransform(l.m); l.f(); l.c.restore(); } };
   const late = (c, ch, f) => { if (!wait(ch)) return false; if (c.canvas.id != 'cv' && LATE.length < 80) LATE.push({ c, ch, f, m: c.getTransform() }); return true; };
@@ -62,8 +62,8 @@ const PT = (() => {
   // 일러스트가 없는 사람의 상반신과 얼굴. 머리 가운데가 원점이다
   function head(c, ch, { ex = 'smile', px = 71, dy = 0, t = 1, flip = 1, top = 0 } = {}) { const R = ready(ch); if (!R) return false; if (top) { const m = M.heads[R.k], b = m.parts.base, H = (b.chin[1] - b.box[1]) / m.face * 1.62 - .72; px = Math.min(px, (top + dy) / H); } // top: 머리 장식까지 들어갈 높이
     const J = SD.joints(ch, 'idle', t), k = px * 1.62 / (FACE * PX * K * ch.size); c.save(); c.translate(0, dy + px * .72); c.scale(k, k); c.translate(-J.neck[0] * PX * K * ch.size, J.neck[1] * PX * K * ch.size); draw(c, ch, 'idle', t, { ex, clock: t, flip }); c.restore(); return true; }
-  // 3D 몸(body3d.js)에 머리 그림을 건네준다. 앞(얼굴과 앞머리)과 뒤(뒷머리) 두 조각
-  function sheet(ch, ex, clock) { if (!M.heads) return null; const k = headKey(ch), m = M.heads[k]; if (!m) return null; const h = load(k); if (!h) return null; const im = headOf(ch, k, h), P = m.parts, bl = (clock % 3.7) < .12, f = FACEOF[ex] || 'base', q = P[bl && f == 'base' && P.closed ? 'closed' : f] || P.base, b = P.base; return { key: k + (m.gray ? ch.hair + ch.eye + ch.skin : ''), im, face: m.face, front: q, back: P.back, w: b.box[2], h: b.chin[1] - b.box[1], sway: Math.sin(clock * 2.1) * .03 }; }
+  // 3D 몸(body3d.js)이 쓰는 것: 표정 고르기(가끔 눈을 감는다)와 색 바꾼 그림판
+  const faceOf = (ex, clock) => { const f = FACEOF[ex] || 'base'; return f == 'base' && (clock % 3.7) < .12 ? 'closed' : f; }, tone = (ch, k, im) => { const q = headOf(ch, k, im, '3d'); CACHE.delete('h3d' + k + ch.hair + ch.eye + ch.skin); return q; };
   const skin = ch => { const hm = M.heads?.[headKey(ch)]; return !hm || hm.gray && lum3(rgb(ch.skin[0])) <= 222 ? ch.skin : [hm.skin]; };
-  const api = { sheet, skin, flush: run, set: '', turnOK: ch => { const R = ready(ch); return !!R?.t; }, late, wait, draw, head, hand, ready, M, headKey, get on() { return !!M.body && !G?.set?.flat; } }; return api;
+  const api = { faceOf, tone, skin, flush: run, set: '', turnOK: ch => { const R = ready(ch); return !!R?.t; }, late, wait, draw, head, hand, ready, M, headKey, get on() { return !!M.body && !G?.set?.flat; } }; return api;
 })();

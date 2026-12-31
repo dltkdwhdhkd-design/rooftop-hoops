@@ -13,7 +13,8 @@
 | `run.js` | 시즌 훈련 계산 |
 | `match.js` | 경기 계산 |
 | `meta.js` | 저장, 모집, 보상 |
-| `body3d.js` | 3D 몸. `art/body.bin`(블렌더에서 깎은 몸, 유니폼, 신발)을 뼈대로 움직이고 `art/parts`의 머리 그림을 둥근 면에 입혀 같이 돌립니다 |
+| `body3d.js` | 3D 몸. `art/body.bin`(블렌더에서 깎은 몸, 유니폼, 신발)을 뼈대로 움직이고, `art/heads`의 입체 머리(그림에서 깎은 머리카락, 공용 얼굴과 귀)를 얹습니다 |
+| `tools/build_head.py` | 머리 그림(`art/parts`)에서 입체 머리를 만드는 도구. 새 머리 그림을 넣으면 `python3 tools/build_head.py 이름`을 한 번 돌립니다 |
 | `tools/build_body.py` | 몸을 깎는 도구. `pip install bpy scikit-image scipy` 뒤 `python3 tools/build_body.py art/body.bin` |
 | `parts.js` | 머리 그림을 관리합니다. 3D가 안 되는 기기에서는 그림 부품 SD로 대신 그립니다 |
 | `tools/cut_parts.py` | [SD 부품 기획서](외형_기획서_SD.md)대로 그린 시트를 잘라 넣습니다 |
